@@ -55,7 +55,7 @@ flowchart LR
 | Path | Target Hardware | Purpose |
 | --- | --- | --- |
 | [`server/`](server) | x86_64 Linux / Home Server | Central `snapserver`, `snapweb`, `mopidy` + Iris (`:6680`), `shairport-sync`, and `spotifyd` |
-| [`client-arm64/`](client-arm64) | Radxa Rock 2A / ARM64 SBCs | Local multi-protocol ALSA (`dmix`) stack: `snapclient`, `mopidy`, `spotifyd`, `shairport-sync`, `gmediarender` |
+| [`client-arm64/`](client-arm64) / [snapclient-stack-arm64-radxa-rock-2a](https://github.com/oskpozn/snapclient-stack-arm64-radxa-rock-2a) | Radxa Rock 2A / ARM64 SBCs | Local multi-protocol ALSA (`dmix`) stack: `snapclient`, `mopidy`, `spotifyd`, `shairport-sync`, `gmediarender` |
 | [paretoamp-S3N8R16](https://github.com/oskpozn/paretoamp-S3N8R16) | ESP32-S3 (`16 MB` Flash / `8 MB` Octal PSRAM) | Firmware: Snapclient + Auto-Switch (**AirPlay 1**, **Spotify Connect**, **DLNA**) + UDA1334A + EC11 |
 | [paretoamp-wrover-4mb](https://github.com/oskpozn/paretoamp-wrover-4mb) | ESP32-WROVER (`4 MB` Flash / `4 MB` PSRAM) | Firmware: Snapclient + Auto-Switch (**AirPlay 1**, **Spotify Connect**; manual DLNA mode) + UDA1334A + EC11 |
 
@@ -94,10 +94,10 @@ On the ARM64 room node, multiple containers (`snapclient`, `mopidy`, `spotifyd`,
    aplay -L | grep -A2 dmix
    ```
    On Radxa Rock 2A (`rk3528acodec`), this is `dmix:CARD=rk3528acodec,DEV=0`.
-2. Clone and start the client stack:
+2. Clone the dedicated ARM64 client repository (or use `client-arm64/` in this repo) and start the client stack:
    ```sh
-   git clone https://github.com/oskpozn/Snapcast-home-audio-implementation.git
-   cd Snapcast-home-audio-implementation/client-arm64
+   git clone https://github.com/oskpozn/snapclient-stack-arm64-radxa-rock-2a.git
+   cd snapclient-stack-arm64-radxa-rock-2a
    cp .env.example .env
    # Edit .env: set SNAPSERVER_IP=<SERVER_IP>, SOUNDCARD_DEVICE, FRIENDLY_NAME
    # If changing SOUNDCARD_DEVICE from rk3528acodec, also update:
