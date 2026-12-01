@@ -55,6 +55,7 @@ flowchart LR
 | Path | Target Hardware | Purpose |
 | --- | --- | --- |
 | [`server/`](server) | x86_64 Linux / Home Server | Central `snapserver`, `snapweb`, `mopidy` + Iris (`:6680`), `shairport-sync`, and `spotifyd` |
+| [Snapcast-home-audio-implementation-QNAP](https://github.com/oskpozn/Snapcast-home-audio-implementation-QNAP) | QNAP NAS (Container Station) | `snapserver` (`MixedAudio`), `mopidy` + Iris (`:6680`), `myMPD` (`:6681`), `airplay`, local USB `snapclient` |
 | [`client-arm64/`](client-arm64) / [snapclient-stack-arm64-radxa-rock-2a](https://github.com/oskpozn/snapclient-stack-arm64-radxa-rock-2a) | Radxa Rock 2A / ARM64 SBCs (Docker) | Local multi-protocol ALSA/PipeWire stack: `snapclient`, `mopidy`, `spotifyd`, `shairport-sync`, `gmediarender` |
 | [snapclient-stack-arm64-orangepi-baremetal-dietpi](https://github.com/oskpozn/snapclient-stack-arm64-orangepi-baremetal-dietpi) | Orange Pi / DietPi (Bare-Metal) | Native DietPi services + shared ALSA `dmix`/`hwmixer`/`softvol` (`/etc/asound.conf`) + `sendspin-go` |
 | [paretoamp-S3N8R16](https://github.com/oskpozn/paretoamp-S3N8R16) | ESP32-S3 (`16 MB` Flash / `8 MB` Octal PSRAM) | Firmware: Snapclient + Auto-Switch (**AirPlay 1**, **Spotify Connect**, **DLNA**) + UDA1334A + EC11 |
