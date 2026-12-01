@@ -1,0 +1,5 @@
+# Configuration for gmediarender (DLNA / UPnP MediaRenderer)
+DAEMON_USER="nobody:audio"
+UPNP_DEVICE_NAME="Radxa"
+INITIAL_VOLUME_DB=-10
+ALSA_DEVICE="dmix:CARD=rk3528acodec,DEV=0"

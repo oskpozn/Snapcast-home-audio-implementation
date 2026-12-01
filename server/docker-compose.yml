@@ -1,0 +1,123 @@
+services:
+  # --- Snapserver (Multi-Room Audio Distributor) ---
+  snapserver:
+    image: jaedb/snapserver
+    container_name: snapserver
+    user: "0:0"
+    network_mode: host
+    environment:
+      - TZ=${TZ:-Europe/Warsaw}
+    volumes:
+      - ./data/pipes:/tmp
+      - ./configs/snapserver.conf:/etc/snapserver.conf
+      - ./configs/snapserver.json:/root/.config/snapserver/server.json
+      - snapweb_data:/usr/share/snapserver/snapweb
+    depends_on:
+      mopidy:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ ! -f /usr/share/snapserver/snapweb/index.html ] || grep -q "Placeholder" /usr/share/snapserver/snapweb/index.html; then
+          echo "Installing Snapweb..."
+          apt-get update && apt-get install -y wget unzip
+          wget https://github.com/badaix/snapweb/releases/latest/download/snapweb.zip -O /tmp/snapweb.zip
+          rm -rf /usr/share/snapserver/snapweb/*
+          unzip -o /tmp/snapweb.zip -d /usr/share/snapserver/snapweb
+          rm /tmp/snapweb.zip
+        fi
+        exec /usr/bin/snapserver
+    restart: unless-stopped
+
+  # --- Mopidy + Iris (Music Player / MPD / TuneIn / RadioBrowser) ---
+  mopidy:
+    image: jaedb/iris
+    container_name: mopidy
+    user: "0:0"
+    dns: [8.8.8.8, 1.1.1.1]
+    environment:
+      - PIP_PACKAGES=Mopidy-YTMusic Mopidy-Tidal Mopidy-SoundCloud Mopidy-MusicBox-Webclient Mopidy-TuneIn Mopidy-ALSAMixer Mopidy-MPD Mopidy-SomaFM git+https://github.com/Emrvb/mopidy-radionet.git Mopidy-RadioBrowser
+      - TZ=${TZ:-Europe/Warsaw}
+    ports:
+      - "6600:6600"
+      - "6680:6680"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6680/iris/http/get_config"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - ./data/mopidy/iris:/var/lib/mopidy/iris
+      - ./data/mopidy/m3u:/var/lib/mopidy/m3u
+      - ./configs/mopidy.conf:/config/mopidy.conf
+      - ${MUSIC_DIR:-./data/music}:/var/lib/mopidy/music/
+      - ./data/pipes:/tmp
+    command: >
+      bash -c "
+      chmod 1777 /tmp &&
+      if ! gst-inspect-1.0 spotify >/dev/null 2>&1; then
+        echo 'Installing GStreamer dependencies & Spotify plugin...' &&
+        rm -f /etc/apt/sources.list.d/mopidy.list &&
+        apt-get update &&
+        apt-get install -y gir1.2-gst-plugins-base-1.0 gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly gstreamer1.0-tools libcairo2-dev libgirepository1.0-dev python3-gst-1.0 wget &&
+        ARCH=$$(dpkg --print-architecture) &&
+        if [ \"$$ARCH\" = \"amd64\" ]; then
+          wget -q -O /tmp/gst-plugin-spotify.deb https://github.com/mopidy/gst-plugins-rs-build/releases/download/gst-plugin-spotify_0.15.0-alpha.1-4/gst-plugin-spotify_0.15.0.alpha.1-4_amd64.deb &&
+          apt-get install -y /tmp/gst-plugin-spotify.deb &&
+          rm -f /tmp/gst-plugin-spotify.deb;
+        else
+          echo \"Skipping amd64 gst-plugin-spotify.deb on $$ARCH\";
+        fi
+      fi &&
+      echo 'Starting Mopidy...' &&
+      exec mopidy --option audio/mixer=software --option audio/output='audioresample quality=1 ! audioconvert ! audio/x-raw,rate=44100,channels=2,format=S16LE ! filesink location=/tmp/snapfifo'
+      "
+    restart: unless-stopped
+
+  # --- AirPlay Receiver -> Snapserver FIFO ---
+  airplay:
+    image: mikebrady/shairport-sync:4.3.7
+    container_name: airplay
+    network_mode: host
+    privileged: true
+    volumes:
+      - ./data/pipes:/tmp
+    command: -o pipe --name "${AIRPLAY_NAME:-Serwer}" -- /tmp/snapfifo-airplay
+    depends_on:
+      - snapserver
+    restart: unless-stopped
+
+  # --- Spotifyd -> Snapserver FIFO ---
+  spotifyd:
+    build:
+      context: ./spotifyd_docker
+      dockerfile: Dockerfile
+    container_name: spotifyd
+    network_mode: host
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    volumes:
+      - ./data/pipes:/tmp
+      - ./configs/spotifyd.conf:/etc/spotifyd.conf:ro
+    depends_on:
+      - snapserver
+    restart: unless-stopped
+
+  # --- Optional local soundcard output on the server host ---
+  #snapclient:
+  #  image: saiyato/snapclient
+  #  container_name: snapclient
+  #  privileged: true
+  #  user: "0:0"
+  #  network_mode: host
+  #  devices:
+  #    - /dev/snd:/dev/snd
+  #  command: ["-h", "localhost", "--latency=500", "--player", "alsa:buffer_time=80", "--soundcard", "sysdefault:CARD=U0x41e0x30d3"]
+  #  depends_on:
+  #    - snapserver
+  #  restart: unless-stopped
+
+volumes:
+  snapweb_data:

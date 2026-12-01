@@ -1,0 +1,13 @@
+# Lightweight Snapclient-only compose (ideal for Raspberry Pi Zero / 3 / 4 / clones)
+services:
+  snapclient:
+    image: saiyato/snapclient
+    container_name: snapclient
+    privileged: true
+    ipc: host
+    user: "0:0"
+    network_mode: host
+    devices:
+      - /dev/snd:/dev/snd
+    command: ["-h", "${SNAPSERVER_IP}", "--player", "alsa:buffer_time=80", "--soundcard", "${SOUNDCARD_DEVICE:-default}"]
+    restart: unless-stopped

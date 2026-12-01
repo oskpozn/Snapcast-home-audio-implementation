@@ -1,0 +1,15 @@
+.env
+server/data/pipes/*
+!server/data/pipes/.gitkeep
+server/data/music/*
+!server/data/music/.gitkeep
+server/data/mopidy/iris/*
+!server/data/mopidy/iris/.gitkeep
+server/data/mopidy/m3u/*
+!server/data/mopidy/m3u/.gitkeep
+client-arm64/data/music/*
+!client-arm64/data/music/.gitkeep
+client-arm64/data/mopidy/iris/*
+!client-arm64/data/mopidy/iris/.gitkeep
+client-arm64/data/mopidy/m3u/*
+!client-arm64/data/mopidy/m3u/.gitkeep

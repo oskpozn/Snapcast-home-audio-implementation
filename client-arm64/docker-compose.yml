@@ -1,0 +1,81 @@
+services:
+  mopidy:
+    image: jaedb/iris
+    container_name: mopidy
+    user: "0:0"
+    network_mode: host
+    ipc: host
+    devices:
+      - /dev/snd:/dev/snd
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      - PIP_PACKAGES=Mopidy-YTMusic Mopidy-Tidal Mopidy-SoundCloud Mopidy-MusicBox-Webclient Mopidy-TuneIn Mopidy-ALSAMixer Mopidy-MPD Mopidy-SomaFM git+https://github.com/Emrvb/mopidy-radionet.git
+    healthcheck:
+      test: curl -f http://localhost:6680/iris/http/get_config || exit 1
+      timeout: 5s
+      retries: 10
+    volumes:
+      - ./data/mopidy/iris:/var/lib/mopidy/iris
+      - ./data/mopidy/m3u:/var/lib/mopidy/m3u
+      - ./configs/mopidy.conf:/config/mopidy.conf
+      - ${MUSIC_DIR:-./data/music}:/var/lib/mopidy/music
+    command: >
+      mopidy
+      --option audio/mixer=software
+      --option audio/output="audioresample ! audioconvert ! alsasink device=${SOUNDCARD_DEVICE}"
+    restart: unless-stopped
+
+  spotifyd:
+    build:
+      context: ./spotifyd_docker
+      dockerfile: Dockerfile
+    container_name: spotifyd
+    network_mode: host
+    ipc: host
+    devices:
+      - /dev/snd:/dev/snd
+    volumes:
+      - ./configs/spotifyd.conf:/etc/spotifyd.conf:ro
+    restart: unless-stopped
+
+  gmediarender:
+    image: drjp81/gmediarender:latest
+    container_name: gmediarender
+    network_mode: host
+    ipc: host
+    devices:
+      - /dev/snd:/dev/snd
+    command: >
+      -u 0128c543-c251-401a-95d5-d0dec29aeac3
+      --gstout-audiosink=alsasink
+      --gstout-audiodevice=${SOUNDCARD_DEVICE}
+      -f ${FRIENDLY_NAME}
+      --logfile stdout
+    volumes:
+      - ./configs/gmediarender:/etc/default/gmediarender
+    restart: unless-stopped
+
+  shairport-sync:
+    image: mikebrady/shairport-sync:latest
+    container_name: shairport-sync
+    network_mode: host
+    ipc: host
+    devices:
+      - /dev/snd:/dev/snd
+    volumes:
+      - ./configs/shairport-sync.conf:/etc/shairport-sync.conf:ro
+    restart: unless-stopped
+
+  snapclient:
+    image: saiyato/snapclient
+    container_name: snapclient
+    privileged: true
+    ipc: host
+    user: "0:0"
+    network_mode: host
+    devices:
+      - /dev/snd:/dev/snd
+    command: ["-h", "${SNAPSERVER_IP}", "--sampleformat", "48000:32:*", "--soundcard", "${SOUNDCARD_DEVICE}"]
+    restart: unless-stopped
